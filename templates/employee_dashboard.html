@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard - Horizon HQ{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Hello, {{ session.full_name.split()[0] }} 👋</h1>
+        <p class="muted">{{ today.strftime("%A, %d %B %Y") }}</p>
+    </div>
+</div>
+
+<!-- Balance overview -->
+<section class="card balance-panel">
+    <div class="balance-top">
+        <div>
+            <span class="muted">Remaining leave balance</span>
+            <div class="big-number">{{ balance }}<small> / {{ total }} days</small></div>
+        </div>
+        <div class="mini-stats">
+            <div><strong>{{ used_days }}</strong><span class="muted">Used (approved)</span></div>
+            <div><strong>{{ pending_days }}</strong><span class="muted">Awaiting approval</span></div>
+        </div>
+    </div>
+    <!-- Bar: dark part = used days, striped part = days waiting for approval -->
+    <div class="bar">
+        <span class="seg seg-used" style="width: {{ bar.used }}%"></span>
+        <span class="seg seg-pending" style="width: {{ bar.pending }}%"></span>
+    </div>
+</section>
+
+<div class="two-col">
+    <!-- Leave application form -->
+    <section class="card">
+        <h3>Apply for leave</h3>
+        <form method="POST" action="{{ url_for('apply_leave') }}">
+            <div class="row">
+                <div>
+                    <label for="from_date">From date</label>
+                    <input type="date" id="from_date" name="from_date" min="{{ today.isoformat() }}" required>
+                </div>
+                <div>
+                    <label for="to_date">To date</label>
+                    <input type="date" id="to_date" name="to_date" min="{{ today.isoformat() }}" required>
+                </div>
+            </div>
+            <label for="leave_type">Leave type</label>
+            <select id="leave_type" name="leave_type" required>
+                {% for t in leave_types %}<option>{{ t }}</option>{% endfor %}
+            </select>
+            <label for="reason">Reason</label>
+            <textarea id="reason" name="reason" rows="3" required></textarea>
+            <p id="preview" class="preview"></p>
+            <button type="submit" class="btn btn-primary">Submit request</button>
+        </form>
+    </section>
+
+    <!-- Quick rules reminder -->
+    <section class="card rules">
+        <h3>How it works</h3>
+        <ol>
+            <li>Pick dates. <strong>Sundays are not counted.</strong></li>
+            <li>Dates cannot be in the past or overlap another Pending / Approved leave.</li>
+            <li>Your manager approves or rejects with a note.</li>
+            <li>Days are deducted from your balance only when approved.</li>
+        </ol>
+    </section>
+</div>
+
+<!-- Request history -->
+<section class="card">
+    <h3>My leave requests</h3>
+    {% if leave_requests %}
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr><th>#</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th>
+                <th>Status</th><th>Manager's note</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for r in leave_requests %}
+            <tr>
+                <td>{{ r.id }}</td>
+                <td><span class="type-tag type-{{ r.leave_type|lower }}">{{ r.leave_type }}</span></td>
+                <td>{{ r.from_date }}</td>
+                <td>{{ r.to_date }}</td>
+                <td>{{ r.leave_days }}</td>
+                <td>{{ r.reason }}</td>
+                <td><span class="status status-{{ r.status|lower }}">{{ r.status }}</span></td>
+                <td>{{ r.manager_note or "—" }}</td>
+                <td>
+                    {% if r.status == 'Pending' %}
+                    <form method="POST" action="{{ url_for('cancel_leave', request_id=r.id) }}">
+                        <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">You have not applied for any leave yet.</p>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Live preview of working days (convenience only - Python re-checks everything).
+    const BALANCE = {{ balance }};
+    const fromEl = document.getElementById("from_date");
+    const toEl = document.getElementById("to_date");
+    const preview = document.getElementById("preview");
+
+    function countWorkingDays(from, to) {
+        let days = 0;
+        const end = new Date(to + "T00:00:00");
+        for (let d = new Date(from + "T00:00:00"); d <= end; d.setDate(d.getDate() + 1)) {
+            if (d.getDay() !== 0) days++;          // JavaScript: Sunday = 0 (Python: 6)
+        }
+        return days;
+    }
+    function updatePreview() {
+        if (!fromEl.value || !toEl.value) return;
+        toEl.min = fromEl.value;
+        if (toEl.value < fromEl.value) { preview.textContent = "End date is before the start date."; return; }
+        const days = countWorkingDays(fromEl.value, toEl.value);
+        preview.textContent = days === 0
+            ? "Only Sundays selected - nothing to apply for."
+            : days + " working day(s) will be counted" + (days > BALANCE ? " ⚠ more than your balance" : "");
+    }
+    fromEl.addEventListener("change", updatePreview);
+    toEl.addEventListener("change", updatePreview);
+</script>
+{% endblock %}

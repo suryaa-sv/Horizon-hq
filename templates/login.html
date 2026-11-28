@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Sign in - Horizon HQ{% endblock %}
+{% block content %}
+<div class="auth">
+    <!-- Left: brand panel -->
+    <section class="auth-hero">
+        <div class="hero-logo">🌅 Horizon HQ</div>
+        <h1>Time off,<br>planned with clarity.</h1>
+        <p>One portal for applying, approving and tracking leave. Sundays are never counted.</p>
+        <ul class="hero-points">
+            <li>✔ Live balance of your 12 leave days</li>
+            <li>✔ Smart checks for dates and overlaps</li>
+            <li>✔ Team calendar for managers</li>
+        </ul>
+    </section>
+
+    <!-- Right: sign-in form -->
+    <section class="auth-form">
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in to your workspace</p>
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autofocus>
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+            <button type="submit" class="btn btn-primary full">Sign in</button>
+        </form>
+
+        <div class="demo-box">
+            <strong>Demo accounts</strong> <span class="muted small">(click a row to fill the form)</span>
+            {% for username, password, full_name, role, department in demo_accounts %}
+            <button type="button" class="demo-row" onclick="fillLogin('{{ username }}', '{{ password }}')">
+                <span class="type-tag">{{ role|capitalize }}</span>
+                <span><code>{{ username }}</code> / <code>{{ password }}</code></span>
+                <span class="muted small">{{ full_name }}</span>
+            </button>
+            {% endfor %}
+            <p class="muted small">3 wrong attempts for a username will block it.</p>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function fillLogin(user, pass) {
+        document.getElementById("username").value = user;
+        document.getElementById("password").value = pass;
+    }
+</script>
+{% endblock %}

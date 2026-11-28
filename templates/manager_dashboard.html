@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Manager Dashboard - Horizon HQ{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Manager dashboard</h1>
+        <p class="muted">{{ today.strftime("%A, %d %B %Y") }}</p>
+    </div>
+</div>
+
+<section class="stats">
+    <div class="card stat"><div class="stat-num">{{ stats.pending }}</div><div class="muted">Pending requests</div></div>
+    <div class="card stat"><div class="stat-num">{{ stats.away_today }}</div><div class="muted">Away today</div></div>
+    <div class="card stat"><div class="stat-num">{{ stats.approved_month }}</div><div class="muted">Approved this month</div></div>
+</section>
+
+<h3 class="section-title">Pending requests</h3>
+{% if pending_requests %}
+<div class="queue">
+    {% for r in pending_requests %}
+    <article class="card request-card">
+        <header>
+            <div class="avatar">{{ r.full_name[0] }}</div>
+            <div class="who"><strong>{{ r.full_name }}</strong><small class="muted">{{ r.department }}</small></div>
+            <span class="type-tag type-{{ r.leave_type|lower }}">{{ r.leave_type }}</span>
+        </header>
+
+        <div class="req-days">
+            <span class="days-num">{{ r.leave_days }}</span>
+            <span class="muted">working day(s)<br>{{ r.from_date }} → {{ r.to_date }}</span>
+        </div>
+
+        <p class="req-reason">“{{ r.reason }}”</p>
+
+        <p class="balance-line">
+            Balance: <strong>{{ r.leave_balance }}</strong> day(s)
+            {% if r.leave_days > r.leave_balance %}
+                <span class="warn-badge">Exceeds balance</span>
+            {% endif %}
+        </p>
+
+        <!-- One form, two buttons: formaction chooses Approve or Reject -->
+        <form method="POST" class="note-form">
+            <input type="text" name="note" placeholder="Note to employee (required to reject)">
+            <div class="actions">
+                <button class="btn btn-success btn-sm" type="submit"
+                        formaction="{{ url_for('approve_leave', request_id=r.id) }}">Approve</button>
+                <button class="btn btn-danger btn-sm" type="submit"
+                        formaction="{{ url_for('reject_leave', request_id=r.id) }}">Reject</button>
+            </div>
+        </form>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted">🎉 No pending requests. You're all caught up.</p></div>
+{% endif %}
+
+<section class="card">
+    <h3>Upcoming approved leave</h3>
+    {% if upcoming %}
+    <ul class="upcoming">
+        {% for u in upcoming %}
+        <li><strong>{{ u.full_name }}</strong>
+            <span class="type-tag type-{{ u.leave_type|lower }}">{{ u.leave_type }}</span>
+            <span class="muted">{{ u.from_date }} → {{ u.to_date }}</span></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+        <p class="muted">Nobody has approved leave coming up.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Calendar - Horizon HQ{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ "Team calendar" if session.role == "manager" else "My calendar" }}</h1>
+        <p class="muted">Approved and pending leave. Shaded Sundays are not counted.</p>
+    </div>
+    <div class="month-nav">
+        <a class="btn btn-ghost" href="{{ url_for('calendar_view', month=prev_month) }}">‹</a>
+        <strong>{{ month_label }}</strong>
+        <a class="btn btn-ghost" href="{{ url_for('calendar_view', month=next_month) }}">›</a>
+    </div>
+</div>
+
+<div class="legend">
+    <span><i class="dot dot-approved"></i> Approved</span>
+    <span><i class="dot dot-pending"></i> Pending</span>
+    <span><i class="dot dot-sunday"></i> Sunday (not counted)</span>
+</div>
+
+<section class="card cal-card">
+    <div class="cal">
+        {% for name in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] %}
+            <div class="cal-head">{{ name }}</div>
+        {% endfor %}
+
+        {% for week in weeks %}{% for day in week %}
+        <div class="cal-cell {{ '' if day.in_month else 'faded' }} {{ 'sunday' if day.is_sunday else '' }} {{ 'today' if day.is_today else '' }}">
+            <span class="cal-num">{{ day.date.day }}</span>
+            {% for e in day.entries[:3] %}
+                <span class="chip chip-{{ e.status|lower }}">
+                    {% if session.role == "manager" %}{{ e.name }} · {% endif %}{{ e.leave_type }}
+                </span>
+            {% endfor %}
+            {% if day.entries|length > 3 %}<span class="more">+{{ day.entries|length - 3 }} more</span>{% endif %}
+        </div>
+        {% endfor %}{% endfor %}
+    </div>
+</section>
+{% endblock %}

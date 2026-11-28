@@ -1,0 +1,61 @@
+<!-- Shared layout: sidebar (when logged in), toast messages, theme toggle. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Horizon HQ{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";</script>
+</head>
+<body>
+<div class="{{ 'app' if session.user_id else 'app-public' }}">
+
+    {% if session.user_id %}
+    <aside class="sidebar">
+        <div class="logo">🌅 <span>Horizon HQ</span></div>
+        <nav>
+            <a class="{{ 'active' if request.endpoint in ('employee_dashboard', 'manager_dashboard') else '' }}"
+               href="{{ url_for('dashboard') }}">🏠 Dashboard</a>
+            <a class="{{ 'active' if request.endpoint == 'calendar_view' else '' }}"
+               href="{{ url_for('calendar_view') }}">📅 Calendar</a>
+        </nav>
+        <div class="side-bottom">
+            <div class="profile">
+                <div class="avatar">{{ session.full_name[0] }}</div>
+                <div><strong>{{ session.full_name }}</strong>
+                     <small>{{ session.department }} · {{ session.role|capitalize }}</small></div>
+            </div>
+            <button class="side-btn" onclick="toggleTheme()">🌓 Light / Dark</button>
+            <a class="side-btn" href="{{ url_for('logout') }}">⎋ Logout</a>
+        </div>
+    </aside>
+    {% else %}
+    <button class="theme-fab" onclick="toggleTheme()" title="Light / dark mode">🌓</button>
+    {% endif %}
+
+    <main class="content">
+        <!-- Flash messages appear as toasts in the top-right corner -->
+        <div class="toasts">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="toast toast-{{ category }}" onclick="this.remove()">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+        </div>
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script>
+    function toggleTheme() {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("theme", next);
+    }
+    // Toasts fade away after 8 seconds (click one to close it earlier)
+    setTimeout(() => document.querySelectorAll(".toast").forEach(t => t.remove()), 8000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
