@@ -32,7 +32,7 @@ A role-based leave portal with a sidebar workspace, a Python-built team calendar
 pip install -r requirements.txt
 python app.py
 ```
-Open http://127.0.0.1:5000
+Open http://127.0.0.1:5004
 
 ## Reset the demo (also unblocks locked users)
 Stop the app, delete `horizon.db`, run `python app.py` again.
